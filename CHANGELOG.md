@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Security
+- **Template injection (SSTI) hardening.** Prompt rendering now uses a Jinja2
+  `SandboxedEnvironment`, so a malicious `.prompt` file or variable value can no longer reach
+  Python internals to execute code; blocked operations raise `RenderError`. `.prompt` bodies and
+  variables are now treated as untrusted (see `SECURITY.md`).
+- **Path-traversal fix.** `PromptBook.get()` (and the `show`/`render`/`run`/`snapshot` CLI
+  commands) no longer resolve names containing `..` or absolute paths outside the prompt
+  directory; such names raise `PromptNotFoundError` instead of reading arbitrary files.
+- **Network timeouts.** Live OpenAI/Anthropic calls now use a request timeout (default 60s,
+  override with `PROMPTBOOK_TIMEOUT`) so a stuck provider cannot hang the process.
+
+### Changed
+- Raised the minimum `jinja2` to `>=3.1.3` for the hardened sandbox and prior CVE fixes.
+
+### Added
+- `SECURITY.md` documenting the trust model and reporting process, plus a README "Security"
+  section.
+- Regression tests for SSTI sandboxing, path traversal, and timeout configuration.
+
 ## [0.1.0] - 2026-05-22
 
 Initial release.

@@ -32,6 +32,23 @@ class PromptBook:
         rel = path.relative_to(self.directory).with_suffix("")
         return rel.as_posix()
 
+    def _is_within(self, candidate: Path) -> bool:
+        """True if ``candidate`` resolves to a location inside the book root.
+
+        Guards against path traversal (``..``) and absolute paths supplied as a
+        prompt name, which would otherwise read files outside the book.
+        """
+        try:
+            base = self.directory.resolve()
+            resolved = candidate.resolve()
+        except OSError:  # pragma: no cover - resolution failure
+            return False
+        try:
+            resolved.relative_to(base)
+            return True
+        except ValueError:
+            return False
+
     def names(self) -> List[str]:
         """All prompt names in the book, sorted."""
         return [self._name_for(p) for p in self._iter_files()]
@@ -55,14 +72,16 @@ class PromptBook:
         if name.endswith(PROMPT_SUFFIX):
             name = name[: -len(PROMPT_SUFFIX)]
 
-        # 1. Exact relative-path match.
+        # 1. Exact relative-path match. Reject names that escape the book root
+        #    (``..`` traversal or absolute paths) before touching the filesystem.
         direct = self.directory / (name + PROMPT_SUFFIX)
-        if direct.is_file():
+        if self._is_within(direct) and direct.is_file():
             prompt = Prompt.from_file(direct)
             prompt.name = self._name_for(direct)
             return prompt
 
-        # 2. Bare stem match (unambiguous).
+        # 2. Bare stem match (unambiguous). Only the final path component is used
+        #    as the stem, so traversal segments cannot reach outside the book.
         stem = name.split("/")[-1]
         matches = [p for p in self._iter_files() if p.stem == stem]
         if len(matches) == 1:

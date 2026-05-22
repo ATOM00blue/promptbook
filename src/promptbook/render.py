@@ -11,8 +11,10 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Dict, List, Tuple
 
-from jinja2 import Environment, StrictUndefined, TemplateError
+from jinja2 import StrictUndefined, TemplateError
 from jinja2 import meta as jinja_meta
+from jinja2.exceptions import SecurityError
+from jinja2.sandbox import SandboxedEnvironment
 
 from .errors import MissingVariableError, RenderError
 from .models import ROLES, Message
@@ -28,10 +30,18 @@ _ROLE_MARKER_RE = re.compile(
 )
 
 
-def _build_env() -> Environment:
-    return Environment(
+def _build_env() -> SandboxedEnvironment:
+    # SandboxedEnvironment is required because ``.prompt`` bodies and variable
+    # values are untrusted: it blocks access to dunder attributes / unsafe
+    # callables, preventing template-injection (SSTI) -> code execution.
+    #
+    # ``autoescape`` stays False on purpose: the rendered output is plain prompt
+    # text sent to an LLM, not HTML, so HTML-escaping would corrupt prompts
+    # (e.g. ``&`` -> ``&amp;``). The sandbox -- not autoescaping -- is what
+    # mitigates injection here.  # nosec B701
+    return SandboxedEnvironment(
         undefined=StrictUndefined,
-        autoescape=False,
+        autoescape=False,  # nosec B701 - prompt text, not HTML; sandbox mitigates injection
         trim_blocks=False,
         lstrip_blocks=False,
         keep_trailing_newline=False,
@@ -86,10 +96,18 @@ def find_variables(body: str) -> List[str]:
     return sorted(jinja_meta.find_undeclared_variables(ast))
 
 
-def _render_one(env: Environment, source: str, prompt_name: str, variables: Dict[str, Any]) -> str:
+def _render_one(
+    env: SandboxedEnvironment, source: str, prompt_name: str, variables: Dict[str, Any]
+) -> str:
     try:
         template = env.from_string(source)
         return template.render(**variables)
+    except SecurityError as exc:
+        # Sandbox blocked an attempt to reach unsafe attributes/callables
+        # (template injection). Surface as a render error, never execute.
+        raise RenderError(
+            f"Blocked unsafe template operation while rendering {prompt_name!r}: {exc}"
+        ) from exc
     except TemplateError as exc:
         message = str(exc)
         if "is undefined" in message:

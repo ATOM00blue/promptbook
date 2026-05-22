@@ -24,6 +24,22 @@ API_KEY_ENV = {
     "anthropic": "ANTHROPIC_API_KEY",
 }
 
+# Default request timeout (seconds) for live provider calls, overridable via the
+# ``PROMPTBOOK_TIMEOUT`` environment variable. Bounds hangs from a slow/stuck
+# provider so CLI runs and scripts cannot block indefinitely.
+DEFAULT_TIMEOUT = 60.0
+
+
+def _request_timeout() -> float:
+    raw = os.environ.get("PROMPTBOOK_TIMEOUT")
+    if not raw:
+        return DEFAULT_TIMEOUT
+    try:
+        value = float(raw)
+    except ValueError:
+        return DEFAULT_TIMEOUT
+    return value if value > 0 else DEFAULT_TIMEOUT
+
 
 @runtime_checkable
 class Provider(Protocol):
@@ -98,7 +114,7 @@ class OpenAIProvider:
                 "The 'openai' package is required. Install with: pip install openai"
             ) from exc
 
-        client = OpenAI(api_key=self.api_key)
+        client = OpenAI(api_key=self.api_key, timeout=_request_timeout())
         try:
             response = client.chat.completions.create(
                 model=prompt.model_name,
@@ -137,7 +153,7 @@ class AnthropicProvider:
                 "The 'anthropic' package is required. Install with: pip install anthropic"
             ) from exc
 
-        client = anthropic.Anthropic(api_key=self.api_key)
+        client = anthropic.Anthropic(api_key=self.api_key, timeout=_request_timeout())
 
         # Anthropic takes system separately and only user/assistant turns.
         system = "\n\n".join(m.content for m in messages if m.role == "system")

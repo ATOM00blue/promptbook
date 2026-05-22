@@ -153,6 +153,9 @@ Values passed via `-v/--var` are auto-coerced: `count=3` → int, `formal=true` 
 falls back to a deterministic **echo provider** and marks the result `dry_run`. Set a key and it
 calls the real provider. This makes prompts safe to render in CI and easy to test locally.
 
+Live provider calls use a request timeout (default 60 seconds) so a stuck provider can't hang your
+process. Override it with the `PROMPTBOOK_TIMEOUT` environment variable (in seconds).
+
 ### Regression snapshots
 
 ```bash
@@ -213,6 +216,16 @@ inspired by [Dotprompt](https://github.com/google/dotprompt).
 `PROMPTBOOK_DIR`. Nested folders become names like `support/triage`.
 
 **Is it cross-platform?** Yes — tested on Linux and Windows, Python 3.9–3.12.
+
+## Security
+
+`.prompt` template bodies and variable values are treated as **untrusted**. Templates render in a
+Jinja2 [`SandboxedEnvironment`](https://jinja.palletsprojects.com/en/latest/sandbox/), so a hostile
+`.prompt` file cannot use template injection to reach Python internals or execute code — an unsafe
+operation raises a `RenderError`. Prompt lookups are confined to the prompt directory (no `..`
+traversal or absolute-path escapes), YAML is parsed with `safe_load`, and live provider calls use a
+timeout (`PROMPTBOOK_TIMEOUT`, default 60s). See [SECURITY.md](SECURITY.md) for the full trust model
+and how to report issues.
 
 ## Contributing
 
