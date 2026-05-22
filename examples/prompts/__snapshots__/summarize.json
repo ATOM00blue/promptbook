@@ -1,0 +1,19 @@
+{
+  "messages": [
+    {
+      "content": "You are a precise, neutral summarizer. You never add information that is not\npresent in the source text.",
+      "role": "system"
+    },
+    {
+      "content": "Summarize the following text into exactly 2 concise bullet points.\n\n---\nhello world\n---",
+      "role": "user"
+    }
+  ],
+  "model": "openai/gpt-4o-mini",
+  "name": "summarize",
+  "variables": {
+    "count": 2,
+    "text": "hello world"
+  },
+  "version": 1
+}

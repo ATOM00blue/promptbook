@@ -1,0 +1,96 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "promptbook"
+version = "0.1.0"
+description = "Version, organize, and run your LLM prompts from plain files — prompts as code, with variables, diffing, and snapshots."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "ATOM00blue" }]
+keywords = [
+    "llm",
+    "prompt",
+    "prompt-engineering",
+    "prompt-management",
+    "openai",
+    "anthropic",
+    "cli",
+    "jinja2",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "typer>=0.9",
+    "rich>=13.0",
+    "jinja2>=3.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+openai = ["openai>=1.0"]
+anthropic = ["anthropic>=0.25"]
+all = ["openai>=1.0", "anthropic>=0.25"]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/ATOM00blue/promptbook"
+Repository = "https://github.com/ATOM00blue/promptbook"
+Issues = "https://github.com/ATOM00blue/promptbook/issues"
+Changelog = "https://github.com/ATOM00blue/promptbook/blob/main/CHANGELOG.md"
+
+[project.scripts]
+promptbook = "promptbook.cli:main"
+pb = "promptbook.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/promptbook"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/promptbook",
+    "examples",
+    "tests",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "W"]
+ignore = [
+    "E501",   # line length handled by formatter
+    "B008",   # function calls in argument defaults (Typer's Option/Argument idiom)
+    # Keep typing.List/Optional/Union for runtime compatibility on Python 3.9.
+    "UP006",
+    "UP007",
+    "UP035",
+    "UP045",
+]

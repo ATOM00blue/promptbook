@@ -1,0 +1,24 @@
+---
+model: openai/gpt-4o-mini
+description: Summarize text into a fixed number of bullet points.
+temperature: 0.3
+max_tokens: 512
+input:
+  variables:
+    text:
+      required: true
+      description: The source text to summarize.
+    count:
+      default: 3
+      description: How many bullet points to produce.
+---
+{# system #}
+You are a precise, neutral summarizer. You never add information that is not
+present in the source text.
+
+{# user #}
+Summarize the following text into exactly {{ count }} concise bullet points.
+
+---
+{{ text }}
+---
